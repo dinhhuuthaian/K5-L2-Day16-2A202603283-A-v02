@@ -11,7 +11,8 @@ import numpy as np
 from PIL import Image
 import onnxruntime as ort
 
-PERSON = 0  # COCO person class id
+YOLOX_PERSON_INDEX = 0       # class index in YOLOX output
+COCO_PERSON_CATEGORY_ID = 1  # category_id in COCO annotations
 SMALL_H = 32          # GT person height below this counts as "small"
 VERIFY_CONF = 0.30    # min detector confidence for a match
 VERIFY_IOU = 0.50     # min IoU for a match
@@ -78,7 +79,7 @@ def decode_person(raw, conf=0.05, nms_threshold=0.65, size=640):
                           float(xy[i, 1] - wh[i, 1] / 2),
                           float(xy[i, 0] + wh[i, 0] / 2),
                           float(xy[i, 1] + wh[i, 1] / 2),
-                          float(scores[i]), PERSON])
+                          float(scores[i]), YOLOX_PERSON_INDEX])
     return nms(raw_boxes, nms_threshold)
 
 
@@ -129,7 +130,7 @@ def main():
         for x1, y1, x2, y2, score, _ in det:
             boxes.append({'bbox': [max(0.0, (x1 - pad_x) / r), max(0.0, (y1 - pad_y) / r),
                                    min(float(w), (x2 - pad_x) / r), min(float(h), (y2 - pad_y) / r)],
-                          'confidence': score, 'class_id': PERSON})
+                          'confidence': score, 'class_id': YOLOX_PERSON_INDEX})
         pred_small = sum(1 for d in boxes if (d['bbox'][3] - d['bbox'][1]) < SMALL_H)
         min_conf = min((d['confidence'] for d in boxes), default=0.0)
         records.append({
@@ -150,7 +151,7 @@ def main():
     a.output.with_name('locked.json').write_text(json.dumps(lock, indent=2))
     person_gt = {x['id']: [] for x in images}
     for an in data.get('annotations', []):
-        if an.get('category_id') == 1 and not an.get('iscrowd', 0) and an.get('image_id') in person_gt:
+        if an.get('category_id') == COCO_PERSON_CATEGORY_ID and not an.get('iscrowd', 0) and an.get('image_id') in person_gt:
             x, y, w, h = an['bbox']
             person_gt[an['image_id']].append([x, y, x + w, y + h])
 
