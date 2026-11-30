@@ -1,3 +1,5 @@
+﻿Archived implementation plan. The completed experiment is documented in README.md.
+
 # Context
 
 The repository currently stops at a YOLOX-S smoke test: it records COCO image metadata but does not run preprocessing/inference, decode YOLOX outputs, apply NMS, or verify missed small-person detections. The evidence CSV and submission remain explicitly `PENDING`/`partial`. The next change should make the experiment reproducible end-to-end on the external COCO workspace without committing datasets or model artifacts.

@@ -17,19 +17,15 @@ VERIFY_CONF = 0.30    # min detector confidence for a match
 VERIFY_IOU = 0.50     # min IoU for a match
 
 
-def sigmoid(x):
-    return 1.0 / (1.0 + np.exp(-np.clip(x, -40, 40)))
-
-
 def letterbox(im, size=640):
     w, h = im.size
     r = min(size / w, size / h)
-    nw, nh = round(w * r), round(h * r)
+    nw, nh = int(w * r), int(h * r)
     resized = im.resize((nw, nh), Image.Resampling.BILINEAR)
     canvas = Image.new('RGB', (size, size), (114, 114, 114))
-    canvas.paste(resized, ((size - nw) // 2, (size - nh) // 2))
-    arr = np.asarray(canvas, dtype=np.float32) / 255.0
-    return np.transpose(arr, (2, 0, 1))[None], r, (size - nw) // 2, (size - nh) // 2
+    canvas.paste(resized, (0, 0))
+    arr = np.asarray(canvas, dtype=np.float32)[:, :, ::-1]
+    return np.transpose(arr, (2, 0, 1))[None], r, 0, 0
 
 
 def iou(a, b):
@@ -74,9 +70,7 @@ def decode_person(raw, conf=0.05, nms_threshold=0.65, size=640):
     z = x.astype(np.float32)
     xy = (z[:, :2] + grid) * stride
     wh = np.exp(np.clip(z[:, 2:4], -10, 10)) * stride
-    obj = sigmoid(z[:, 4])
-    cls = sigmoid(z[:, 5:5 + 1])[:, 0]  # person class only
-    scores = obj * cls
+    scores = z[:, 4] * z[:, 5]
     ids = np.flatnonzero(scores >= conf)
     raw_boxes = []
     for i in ids:
@@ -101,7 +95,7 @@ def main():
     p.add_argument('--model', type=Path, required=True)
     p.add_argument('--annotations', type=Path, required=True)
     p.add_argument('--images', type=Path, required=True)
-    p.add_argument('--limit', type=int, default=20)
+    p.add_argument('--limit', type=int, default=60)
     p.add_argument('--output', type=Path, required=True)
     p.add_argument('--seed', type=int, default=1601)
     p.add_argument('--k', type=int, default=5)
@@ -113,16 +107,13 @@ def main():
         if not path.exists():
             raise FileNotFoundError(path)
     data = json.loads(a.annotations.read_text(encoding='utf-8'))
-    images = data.get('images', [])[:a.limit]
+    eligible = sorted((im for im in data['images'] if im['license'] in (4, 5)), key=lambda im: im['id'])
+    images = eligible[:a.limit]
+    if not 1 <= a.k <= len(images) or len(images) != a.limit:
+        raise ValueError('Pool size must equal limit and include at least K images')
     missing = [x['file_name'] for x in images if not (a.images / x['file_name']).is_file()]
     if missing:
         raise FileNotFoundError(f'{len(missing)} image files missing, first: {missing[0]}')
-    person_gt = {x['id']: [] for x in images}
-    for an in data.get('annotations', []):
-        if an.get('category_id') == PERSON and not an.get('iscrowd', 0) and an.get('image_id') in person_gt:
-            x, y, w, h = an['bbox']
-            person_gt[an['image_id']].append([x, y, x + w, y + h])
-
     sess = ort.InferenceSession(str(a.model), providers=['CPUExecutionProvider'])
     inp = sess.get_inputs()[0]
     records = []
@@ -139,18 +130,12 @@ def main():
             boxes.append({'bbox': [max(0.0, (x1 - pad_x) / r), max(0.0, (y1 - pad_y) / r),
                                    min(float(w), (x2 - pad_x) / r), min(float(h), (y2 - pad_y) / r)],
                           'confidence': score, 'class_id': PERSON})
-        gts = person_gt[item['id']]
-        small = [g for g in gts if (g[3] - g[1]) < SMALL_H]
-        missed = [g for g in small if not any(d['confidence'] >= VERIFY_CONF and iou(g, d['bbox']) >= VERIFY_IOU
-                                               for d in boxes)]
         pred_small = sum(1 for d in boxes if (d['bbox'][3] - d['bbox'][1]) < SMALL_H)
         min_conf = min((d['confidence'] for d in boxes), default=0.0)
         records.append({
             'image_id': item['id'], 'file_name': item['file_name'],
             'width': w, 'height': h,
             'predictions': boxes,
-            'small_persons': small, 'missed_small_persons': missed,
-            'target_failure': bool(missed),
             # prediction-only signal used to rank the proposed list (no GT leakage):
             'pred_small_persons': pred_small, 'min_person_conf': min_conf,
             'ranking_score': (-int(pred_small > 0), min_conf, item['id']),
@@ -159,6 +144,22 @@ def main():
     ids = [r['image_id'] for r in records]
     baseline = random.Random(a.seed).sample(ids, min(a.k, len(ids)))
     proposed = [r['image_id'] for r in sorted(records, key=lambda r: r['ranking_score'])[:a.k]]
+
+    a.output.parent.mkdir(parents=True, exist_ok=True)
+    lock = {'baseline': baseline, 'proposed': proposed}
+    a.output.with_name('locked.json').write_text(json.dumps(lock, indent=2))
+    person_gt = {x['id']: [] for x in images}
+    for an in data.get('annotations', []):
+        if an.get('category_id') == 1 and not an.get('iscrowd', 0) and an.get('image_id') in person_gt:
+            x, y, w, h = an['bbox']
+            person_gt[an['image_id']].append([x, y, x + w, y + h])
+
+    for record in records:
+        gts = person_gt[record['image_id']]
+        small = [g for g in gts if (g[3] - g[1]) < SMALL_H]
+        missed = [g for g in small if not any(d['confidence'] >= VERIFY_CONF and iou(g, d['bbox']) >= VERIFY_IOU
+                                               for d in record["predictions"])]
+        record.update(small_persons=small, missed_small_persons=missed, target_failure=bool(missed))
 
     out = {
         'status': 'verified_run', 'model': str(a.model), 'model_sha256': sha256(a.model),
@@ -182,7 +183,7 @@ def main():
         wr.writerow(['method', 'rank', 'sample_id', 'verified', 'reference'])
         for method, sel in (('baseline', baseline), ('proposed', proposed)):
             for rank, image_id in enumerate(sel, 1):
-                wr.writerow([method, rank, image_id, str(by_id[image_id]['target_failure']), 'outputs/predictions.json'])
+                wr.writerow([method, rank, image_id, str(by_id[image_id]['target_failure']).lower(), 'outputs/predictions.json'])
 
     print(json.dumps({
         'images': len(records),

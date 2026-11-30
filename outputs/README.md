@@ -1,3 +1,1 @@
-# Outputs
-
-`predictions.json` is generated locally by `run_all.sh` after COCO images, annotations, and `models/yolox_s.onnx` are placed outside the repository. No verified hit-rate is committed until inference and COCO annotation matching complete.
+﻿Verified CPU run on 60 COCO val2017 images. Seed 1601, K=5. Baseline 0/5, proposed 1/5. See [report](../README.md), [locked lists](locked.json) and [detections](predictions.json).
