@@ -7,6 +7,7 @@ locked, per the protocol.
 """
 import argparse, csv, hashlib, json, random, tempfile
 from pathlib import Path
+from matching import evaluate, iou
 import numpy as np
 from PIL import Image
 import onnxruntime as ort
@@ -27,16 +28,6 @@ def letterbox(im, size=640):
     canvas.paste(resized, (0, 0))
     arr = np.asarray(canvas, dtype=np.float32)[:, :, ::-1]
     return np.transpose(arr, (2, 0, 1))[None], r, 0, 0
-
-
-def iou(a, b):
-    x1, y1 = max(a[0], b[0]), max(a[1], b[1])
-    x2, y2 = min(a[2], b[2]), min(a[3], b[3])
-    inter = max(0, x2 - x1) * max(0, y2 - y1)
-    aa = max(0, a[2] - a[0]) * max(0, a[3] - a[1])
-    bb = max(0, b[2] - b[0]) * max(0, b[3] - b[1])
-    denom = aa + bb - inter
-    return inter / denom if denom else 0.0
 
 
 def nms(boxes, threshold=0.65):
@@ -96,6 +87,7 @@ def main():
     p.add_argument('--model', type=Path, required=True)
     p.add_argument('--annotations', type=Path, required=True)
     p.add_argument('--images', type=Path, required=True)
+    p.add_argument('--offset', type=int, default=0, help='Starting index in license-filtered, ID-sorted images')
     p.add_argument('--limit', type=int, default=60)
     p.add_argument('--output', type=Path, required=True)
     p.add_argument('--seed', type=int, default=1601)
@@ -109,7 +101,9 @@ def main():
             raise FileNotFoundError(path)
     data = json.loads(a.annotations.read_text(encoding='utf-8'))
     eligible = sorted((im for im in data['images'] if im['license'] in (4, 5)), key=lambda im: im['id'])
-    images = eligible[:a.limit]
+    if a.offset < 0:
+        raise ValueError("offset must be nonnegative")
+    images = eligible[a.offset:a.offset + a.limit]
     if not 1 <= a.k <= len(images) or len(images) != a.limit:
         raise ValueError('Pool size must equal limit and include at least K images')
     missing = [x['file_name'] for x in images if not (a.images / x['file_name']).is_file()]
@@ -157,10 +151,8 @@ def main():
 
     for record in records:
         gts = person_gt[record['image_id']]
-        small = [g for g in gts if (g[3] - g[1]) < SMALL_H]
-        missed = [g for g in small if not any(d['confidence'] >= VERIFY_CONF and iou(g, d['bbox']) >= VERIFY_IOU
-                                               for d in record["predictions"])]
-        record.update(small_persons=small, missed_small_persons=missed, target_failure=bool(missed))
+        small, missed = evaluate(gts, record['predictions'], SMALL_H, VERIFY_CONF, VERIFY_IOU)
+        record.update(person_gt=gts, small_persons=small, missed_small_persons=missed, target_failure=bool(missed))
 
     out = {
         'status': 'verified_run', 'model': str(a.model), 'model_sha256': sha256(a.model),
@@ -184,7 +176,7 @@ def main():
         wr.writerow(['method', 'rank', 'sample_id', 'verified', 'reference'])
         for method, sel in (('baseline', baseline), ('proposed', proposed)):
             for rank, image_id in enumerate(sel, 1):
-                wr.writerow([method, rank, image_id, str(by_id[image_id]['target_failure']).lower(), 'outputs/predictions.json'])
+                wr.writerow([method, rank, image_id, str(by_id[image_id]['target_failure']).lower(), a.output.as_posix()])
 
     print(json.dumps({
         'images': len(records),

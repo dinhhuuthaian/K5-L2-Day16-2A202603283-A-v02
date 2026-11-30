@@ -17,3 +17,8 @@ outputs/raw/
 __pycache__/
 *.pyc
 .env
+
+# Original images referenced by the three offline evidence panels
+!evidence/000000012120.jpg
+!evidence/000000008844.jpg
+!evidence/000000002473.jpg

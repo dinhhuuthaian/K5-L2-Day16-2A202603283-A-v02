@@ -14,13 +14,15 @@ BASE = 'https://s3.amazonaws.com/images.cocodataset.org'
 data = Path('data')
 data.mkdir(exist_ok=True)
 archive = data / 'annotations.zip'
-if not archive.exists():
+annotation_path = data / 'instances_val2017.json'
+if not annotation_path.exists() and not archive.exists():
     urlretrieve(f'{BASE}/annotations/annotations_trainval2017.zip', archive)
-with zipfile.ZipFile(archive) as z:
-    annotations = z.read('annotations/instances_val2017.json')
-(data / 'instances_val2017.json').write_bytes(annotations)
-metadata = json.loads(annotations)
-photos = sorted((im for im in metadata['images'] if im['license'] in (4, 5)), key=lambda im: im['id'])[:60]
+if not annotation_path.exists():
+    with zipfile.ZipFile(archive) as z:
+        annotation_path.write_bytes(z.read('annotations/instances_val2017.json'))
+metadata = json.loads(annotation_path.read_bytes())
+photos = sorted((im for im in metadata['images'] if im['license'] in (4, 5)), key=lambda im: im['id'])[:70]
+dev_ids = {im["id"] for im in photos[60:]}
 licenses = {item['id']: item['url'] for item in metadata['licenses']}
 directory = data / 'val2017'
 directory.mkdir(exist_ok=True)
@@ -37,12 +39,12 @@ def prepare(im):
     return [im['id'], 'COCO', im.get('flickr_url') or url, 'val2017', im['id'], today,
             licenses[im['license']], 'allowed', 'educational analysis', today,
             'COCO image license metadata (automated)', 'yes', 'original JPEG',
-            hashlib.sha256(path.read_bytes()).hexdigest(), 'pool', 'unknown']
+            hashlib.sha256(path.read_bytes()).hexdigest(), 'dev' if im['id'] in dev_ids else 'pool', '03210']
 
 with ThreadPoolExecutor(max_workers=6) as executor:
     rows = list(executor.map(prepare, photos))
 manifest = Path('data_manifest.csv')
-header = manifest.read_text(encoding='utf-8').splitlines()[0].split(',')
+header = ['sample_id', 'source_name', 'source_url', 'source_version', 'source_item_id', 'access_date', 'license_ref', 'rights_status', 'approved_use', 'rights_checked_on', 'rights_checked_by', 'share_allowed', 'transformations', 'checksum', 'role', 'group_id']
 with manifest.open('w', newline='', encoding='utf-8') as f:
     writer = csv.writer(f)
     writer.writerow(header)

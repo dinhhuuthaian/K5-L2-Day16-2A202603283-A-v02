@@ -1,0 +1,11 @@
+method,rank,sample_id,verified,reference
+baseline,1,27620,false,outputs/dev/predictions.json
+baseline,2,27932,false,outputs/dev/predictions.json
+baseline,3,25181,true,outputs/dev/predictions.json
+baseline,4,25394,false,outputs/dev/predictions.json
+baseline,5,28809,false,outputs/dev/predictions.json
+proposed,1,25181,true,outputs/dev/predictions.json
+proposed,2,28993,true,outputs/dev/predictions.json
+proposed,3,23781,false,outputs/dev/predictions.json
+proposed,4,27620,false,outputs/dev/predictions.json
+proposed,5,27932,false,outputs/dev/predictions.json

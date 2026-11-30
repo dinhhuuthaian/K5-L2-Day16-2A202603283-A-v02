@@ -1,6 +1,6 @@
 {
   "schema": "day16-codex-v1",
-  "group_id": "2A202603283-2A202603308-2A202603210",
+  "group_id": "03210",
   "track": "A",
   "status": "completed",
   "protocol": {
@@ -14,8 +14,8 @@
       "name": "Lọc ứng viên theo kích thước người và điểm tin cậy thấp",
       "seed": null
     },
-    "split_rule": "Tách ảnh dùng để phát triển ngưỡng/phương pháp khỏi kho ứng viên theo scene hoặc source_item_id; không dùng nhãn của pool trước khi khóa hai danh sách.",
-    "verification_rule": "Sau khi khóa danh sách, đối chiếu nhãn COCO với dự đoán của detector đã ghi phiên bản; người nhỏ có chiều cao khung bao dưới 32 px, ca bỏ sót là không có dự đoán person có IoU >= 0,50 và confidence >= 0,30.",
+    "split_rule": "COCO val2017 license 4/5, sắp theo image_id. Vị trí 1–60 là pool chính. Vị trí 61–70 là dev bổ sung để kiểm thử bộ chấm sau thí nghiệm. Ngưỡng và hai danh sách giữ như lần chạy ban đầu.",
+    "verification_rule": "Sau khi khóa danh sách, đối chiếu nhãn COCO với dự đoán của detector đã ghi phiên bản; người nhỏ có chiều cao khung bao dưới 32 px, ca bỏ sót là không có dự đoán person có IoU >= 0,50 và confidence >= 0,30. Ghép một-một theo confidence giảm dần với người chưa ghép có IoU lớn nhất, bỏ qua iscrowd.",
     "k": 5,
     "target_failure": "Ảnh có ít nhất một người thuộc lớp person cao dưới 32 px theo nhãn COCO nhưng detector bỏ sót theo ngưỡng confidence 0,30 và IoU 0,50; chỉ xác nhận sau khi danh sách đã khóa."
   }
