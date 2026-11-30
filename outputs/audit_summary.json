@@ -1,0 +1,26 @@
+{
+  "dev": {
+    "images": 10,
+    "target_images": 2,
+    "k": 5,
+    "hits": {
+      "baseline": 1,
+      "proposed": 2
+    },
+    "random_expected_hits": 1.0,
+    "random_zero_probability": 0.2222222222222222,
+    "locked_sha256_canonical_json": "489cd763003aa0bdfa0a7d623a6fc9f40cf2fdc880a5431a50b1bfea94ebb5ef"
+  },
+  "pool": {
+    "images": 60,
+    "target_images": 7,
+    "k": 5,
+    "hits": {
+      "baseline": 0,
+      "proposed": 1
+    },
+    "random_expected_hits": 0.5833333333333334,
+    "random_zero_probability": 0.5254378274734176,
+    "locked_sha256_canonical_json": "da97ddf3364aea9c83328be8c5fa9a0417ff33aa9fd36963ef85f2d3816ea51c"
+  }
+}

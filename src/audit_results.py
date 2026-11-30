@@ -1,7 +1,9 @@
 """Check the delivered experiment from the repository root, without network or ML dependencies."""
+import argparse
 import csv
 import hashlib
 import json
+import math
 import random
 from pathlib import Path
 
@@ -18,7 +20,7 @@ def check(condition, message):
         raise ValueError(message)
 
 
-def verify(directory, evidence, ids):
+def verify(directory, evidence, ids, source_boxes):
     run = json.loads((directory / 'predictions.json').read_bytes())
     records = run['images']
     check([r['image_id'] for r in records] == ids, 'Manifest IDs differ from detector output')
@@ -28,6 +30,8 @@ def verify(directory, evidence, ids):
     hits = {}
     for r in records:
         image_id = r['image_id']
+        if source_boxes is not None:
+            check(r['person_gt'] == source_boxes.get(image_id, []), f'COCO person boxes differ for {image_id}')
         boxes = r['predictions']
         height = thresholds['small_person_px']
         small = sum(d['bbox'][3] - d['bbox'][1] < height for d in boxes)
@@ -55,9 +59,27 @@ def verify(directory, evidence, ids):
     check(actual == expected, 'CSV evidence differs')
     counts = {m: sum(hits[i] for i in selected) for m, selected in lists.items()}
     print(f'{directory}: {sum(hits.values())}/{len(ids)} target images; K={k}; {counts}')
+    total = sum(hits.values())
+    canonical = json.dumps(lists, sort_keys=True, separators=(',', ':')).encode('ascii')
+    return dict(images=len(ids), target_images=total, k=k, hits=counts,
+                random_expected_hits=k * total / len(ids),
+                random_zero_probability=math.comb(len(ids)-total, k) / math.comb(len(ids), k),
+                locked_sha256_canonical_json=hashlib.sha256(canonical).hexdigest())
+
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--annotations', type=Path, help='Check every stored person box against COCO val2017')
+    args = parser.parse_args()
+    source_boxes = None
+    if args.annotations:
+        source_boxes = {}
+        for a in json.loads(args.annotations.read_bytes())['annotations']:
+            if a['category_id'] == 1 and not a.get('iscrowd', 0):
+                x, y, w, h = a['bbox']
+                source_boxes.setdefault(a['image_id'], []).append([x, y, x+w, y+h])
+    summary = {}
     rows = read_rows('data_manifest.csv')
     ids = [int(r['sample_id']) for r in rows]
     check(len(ids) == len(set(ids)) == 70, 'Expected 70 distinct images')
@@ -67,11 +89,13 @@ def main():
     ]:
         subset = [int(r['sample_id']) for r in rows if r['role'] == role]
         check(len(subset) == size, 'Split size mismatch')
-        verify(Path(directory), csv_path, subset)
+        summary[role] = verify(Path(directory), csv_path, subset, source_boxes)
     for image_id in (12120, 8844, 2473):
         row = next(r for r in rows if int(r['sample_id']) == image_id)
         photo = Path('evidence') / f'{image_id:012d}.jpg'
         check(hashlib.sha256(photo.read_bytes()).hexdigest() == row['checksum'], f'Wrong photo {image_id}')
+
+    Path('outputs/audit_summary.json').write_text(json.dumps(summary, indent=2) + '\n', encoding='utf8')
 
 
 if __name__ == '__main__':

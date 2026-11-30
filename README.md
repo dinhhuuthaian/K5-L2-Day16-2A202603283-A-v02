@@ -1,6 +1,8 @@
 # Day 16 · Đề A · Tìm thêm ảnh có người nhỏ bị bỏ sót
 
-## 1. Vấn đề và nghiên cứu
+Với 5 lượt xem trong kho 60 ảnh, nhóm tìm được **1 ảnh có người nhỏ bị YOLOX-S bỏ sót** bằng cách đề xuất và **0 ảnh** bằng chọn ngẫu nhiên. [Kết quả từng lượt chọn](evidence/selected.csv) · [Tóm tắt kiểm chứng](outputs/audit_summary.json)
+
+## Vấn đề và nghiên cứu
 
 Nhóm kiểm tra giả thuyết: ảnh có người rất nhỏ và tín hiệu detector yếu có nhiều khả năng chứa ca bỏ sót hơn chọn ngẫu nhiên. Một ảnh được tính là ca mục tiêu khi có ít nhất một nhãn `person` cao dưới 32 px nhưng không ghép được với dự đoán `person` theo quy tắc bên dưới. Nguồn nhãn là COCO: Lin et al., *Microsoft COCO: Common Objects in Context*, ECCV 2014, https://arxiv.org/abs/1405.0312.
 
@@ -21,7 +23,25 @@ YOLOX-S ONNX chạy CPU, ảnh BGR trong khoảng 0–255, giữ tỷ lệ, đ�
 
 Chênh lệch **+20 điểm phần trăm**. Mỗi ảnh đóng góp tối đa một lần vào tử số. Với K=5, một ảnh làm tỷ lệ thay đổi 20 điểm phần trăm, nên kết quả chỉ mô tả lần chạy này. [Danh sách đã kiểm](evidence/selected.csv) · [Dự đoán và nhãn đối chiếu](outputs/predictions.json).
 
-Sau khi tải repo, mở [ba ảnh minh họa](evidence/examples.html) bằng trình duyệt. Trang dùng ba JPEG đi kèm và vẽ khung trực tiếp lên ảnh. Ảnh **12120** có 8 người nhỏ theo nhãn, detector bỏ sót 4. Ảnh **8844** đứng đầu danh sách đề xuất dù không có nhãn người nhỏ. Ảnh **2473** có một người nhỏ và detector đã tìm thấy. Hai ví dụ sau cho thấy khung nhỏ hoặc điểm yếu chỉ là tín hiệu sàng lọc.
+### Ba ảnh minh họa
+
+**COCO 12120 · Hạng 2 · Ảnh có lỗi**
+
+![Minh chứng ảnh 12120](evidence/review-12120.jpg)
+
+Có 8 người nhỏ theo nhãn COCO. Bốn khung đỏ là người bị bỏ sót, bốn khung xanh lá là người đã ghép với dự đoán. Ảnh này đóng góp một lần vào tử số 1/5. Bản có khung dùng cùng giấy phép với ảnh nguồn. [Ảnh nguồn Flickr 3179857331 (theo metadata COCO)](https://farm4.staticflickr.com/3492/3179857331_fdd8bbd30f_z.jpg) · [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/)
+
+**COCO 8844 · Hạng 1 · Ưu tiên nhầm**
+
+![Minh chứng ảnh 8844](evidence/review-8844.jpg)
+
+Khung xanh dương cao 31,42 px, confidence 0,05728, đủ để đưa ảnh vào nhóm ưu tiên. Khung vàng cao 37,37 px có confidence 0,05046, thấp nhất trong ảnh. Điểm xếp hạng lấy trên mọi khung người, nên hai tín hiệu đến từ hai khung khác nhau. Nhãn COCO ghi nhận 0 người nhỏ. Bản có khung dùng cùng giấy phép với ảnh nguồn. [CIAT · Rwanda Banana 3](https://www.flickr.com/photos/ciat/6283843124/) · [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/)
+
+**COCO 2473 · Hạng 5 · Người nhỏ đã được phát hiện**
+
+![Minh chứng ảnh 2473](evidence/review-2473.jpg)
+
+Khung xanh lá là người nhỏ duy nhất trong nhãn. Có dự đoán vượt ngưỡng ghép nên ảnh đóng góp 0 ca lỗi. Bản có khung dùng cùng giấy phép với ảnh nguồn. [Flickr 8510057@N02 · Mt. Washington](https://www.flickr.com/photos/8510057@N02/4377710907/) · [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/)
 
 **Đối chiếu toàn kho.** Sau khi khóa danh sách, cùng bộ chấm tìm được 7 ảnh lỗi trong 60 ảnh. Cách đề xuất tìm được 1 trong 7 ảnh đó với ngân sách 5 lượt xem. Với mẫu ngẫu nhiên 5 ảnh không hoàn lại, xác suất gặp 0 ảnh lỗi là C(53,5)/C(60,5) ≈ 52,54%. Mức 0/5 của đối chứng vì vậy khá thường gặp. Ảnh 8844 xuất hiện trong cả hai danh sách vì cả hai cách đều được phép chọn từ toàn bộ pool. Việc trùng một ảnh vẫn giữ ngân sách 5 ảnh riêng cho từng cách.
 
@@ -32,6 +52,8 @@ Sau khi tải repo, mở [ba ảnh minh họa](evidence/examples.html) bằng tr
 1. Từ thư mục repo, chạy `python src/audit_results.py`. Lệnh chỉ cần thư viện chuẩn Python. Nó dựng lại hai danh sách từ seed và các khung dự đoán, ghép lại nhãn đã lưu, đối chiếu CSV và kiểm tra SHA-256 của ba JPEG.
 2. Mở `outputs/locked.json` cạnh `evidence/selected.csv`. Chỉ ra ảnh 12120 ở hạng 2 của phương pháp đề xuất và dòng verified tương ứng.
 3. Mở `evidence/examples.html` trên máy. Giải thích vì sao bốn khung đỏ ở ảnh 12120 đóng góp đúng **một ảnh** vào tử số. Dùng ảnh 8844 để giải thích vì sao được xếp hạng cao vẫn có thể không trúng lỗi.
+
+Kết quả lần kiểm tra được ghi trong [audit_summary.json](outputs/audit_summary.json). Trường `locked_sha256_canonical_json` là SHA-256 của hai danh sách đã chuẩn hóa JSON theo thứ tự khóa, giúp đối chiếu giữa các máy. Nếu đã tải nhãn COCO, chạy `python src/audit_results.py --annotations data/instances_val2017.json` để đối chiếu từng khung người đã lưu với tệp nguồn. Có thể dựng lại ba ảnh có khung bằng `python src/render_examples.py` sau khi cài Pillow. SHA-256 trong manifest thuộc về JPEG gốc. Nhãn COCO do COCO Consortium cung cấp theo CC BY 4.0. [Điều khoản COCO](https://cocodataset.org/#termsofuse)
 
 ## Chạy lại từ thư mục repo
 
@@ -47,8 +69,10 @@ python src/audit_results.py
 
 ## Đóng góp
 
-- Đinh Hữu Thái An (2A202603283): quản lý pipeline, model và báo cáo.
-- Nguyễn Hữu Thịnh (2A202603308): kiểm tra dữ liệu/annotations và quyền sử dụng.
-- Nguyễn Nhật Minh (2A202603210): kiểm tra detector output và evidence.
+| Thành viên | Phần việc nhóm đã xác nhận | Tệp và nội dung dùng khi demo |
+|---|---|---|
+| Đinh Hữu Thái An · 2A202603283 | Quản lý pipeline, model và báo cáo | [Mã chạy YOLOX](src/run_yolox_coco.py) và [danh sách đã khóa](outputs/locked.json). Giải thích thứ tự suy luận, khóa hai danh sách, rồi mới chấm. |
+| Nguyễn Hữu Thịnh · 2A202603308 | Kiểm tra dữ liệu, nhãn và quyền sử dụng | [Manifest](data_manifest.csv) và ảnh 2473. Chỉ ra nguồn ảnh, giấy phép và lý do người nhỏ có nhãn này được tính là đã phát hiện. |
+| Nguyễn Nhật Minh · 2A202603210 | Kiểm tra đầu ra detector và minh chứng | [Kết quả từng lượt](evidence/selected.csv) và ảnh 12120, 8844. Giải thích cách đếm một ảnh lỗi và nguyên nhân xếp hạng nhầm. |
 
 Ở lần rà soát này, Codex hỗ trợ chỉnh mã ghép khung, chạy lại thí nghiệm, kiểm tra minh chứng và biên tập báo cáo.

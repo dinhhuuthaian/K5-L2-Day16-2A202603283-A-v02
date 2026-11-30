@@ -38,13 +38,23 @@ def prepare(im):
     today = date.today().isoformat()
     return [im['id'], 'COCO', im.get('flickr_url') or url, 'val2017', im['id'], today,
             licenses[im['license']], 'allowed', 'educational analysis', today,
-            'COCO image license metadata (automated)', 'yes', 'original JPEG',
+            'COCO image license metadata (automated)', 'yes', ('original JPEG; annotated JPEG for report' if im['id'] in {12120, 8844, 2473} else 'original JPEG'),
             hashlib.sha256(path.read_bytes()).hexdigest(), 'dev' if im['id'] in dev_ids else 'pool', '03210']
 
 with ThreadPoolExecutor(max_workers=6) as executor:
     rows = list(executor.map(prepare, photos))
 manifest = Path('data_manifest.csv')
 header = ['sample_id', 'source_name', 'source_url', 'source_version', 'source_item_id', 'access_date', 'license_ref', 'rights_status', 'approved_use', 'rights_checked_on', 'rights_checked_by', 'share_allowed', 'transformations', 'checksum', 'role', 'group_id']
+# Retain reviewed information only for the same source image and license.
+if manifest.exists():
+    with manifest.open(encoding='utf-8', newline='') as stream:
+        previous = {r['sample_id']: r for r in csv.DictReader(stream)}
+    for row in rows:
+        old = previous.get(str(row[0]))
+        if old and all(old[key] == row[header.index(key)] for key in ('checksum', 'source_url', 'license_ref')):
+            for key in ('access_date', 'rights_status', 'approved_use', 'rights_checked_on',
+                        'rights_checked_by', 'share_allowed'):
+                row[header.index(key)] = old[key]
 with manifest.open('w', newline='', encoding='utf-8') as f:
     writer = csv.writer(f)
     writer.writerow(header)
