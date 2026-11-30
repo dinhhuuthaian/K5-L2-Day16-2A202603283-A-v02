@@ -7,6 +7,7 @@ locked, per the protocol.
 """
 import argparse, csv, hashlib, json, random, tempfile
 from pathlib import Path
+from holdout import OUT, holdout_images, ranking
 from matching import evaluate, iou
 import numpy as np
 from PIL import Image
@@ -95,7 +96,16 @@ def main():
     p.add_argument('--ranking-confidence', type=float, default=0.05)
     p.add_argument('--nms', type=float, default=0.65)
     p.add_argument('--evidence', type=Path, default=Path('evidence/selected.csv'))
+    p.add_argument('--holdout', action='store_true', help='Use the frozen follow-up protocol')
+    p.add_argument('--lock-only', action='store_true', help='Write selection and exit before grading')
     a = p.parse_args()
+    rule = 'all'
+    if a.holdout:
+        protocol = json.loads((OUT / 'protocol.json').read_bytes())
+        a.limit, a.k, a.seed = protocol['size'], protocol['k'], protocol['baseline_seed']
+        rule = protocol['chosen']
+        if (a.ranking_confidence, a.nms, a.offset) != (0.05, 0.65, 0):
+            raise ValueError('Holdout preprocessing and inference settings are fixed')
     for path in (a.model, a.annotations, a.images):
         if not path.exists():
             raise FileNotFoundError(path)
@@ -104,6 +114,8 @@ def main():
     if a.offset < 0:
         raise ValueError("offset must be nonnegative")
     images = eligible[a.offset:a.offset + a.limit]
+    if a.holdout:
+        images = holdout_images(data)
     if not 1 <= a.k <= len(images) or len(images) != a.limit:
         raise ValueError('Pool size must equal limit and include at least K images')
     missing = [x['file_name'] for x in images if not (a.images / x['file_name']).is_file()]
@@ -133,7 +145,7 @@ def main():
             'predictions': boxes,
             # prediction-only signal used to rank the proposed list (no GT leakage):
             'pred_small_persons': pred_small, 'min_person_conf': min_conf,
-            'ranking_score': (-int(pred_small > 0), min_conf, item['id']),
+            'ranking_score': ranking(item['id'], boxes, rule),
         })
 
     ids = [r['image_id'] for r in records]
@@ -142,7 +154,16 @@ def main():
 
     a.output.parent.mkdir(parents=True, exist_ok=True)
     lock = {'baseline': baseline, 'proposed': proposed}
-    a.output.with_name('locked.json').write_text(json.dumps(lock, indent=2))
+    lock_path = a.output.with_name('locked.json')
+    if a.holdout and lock_path.exists():
+        if json.loads(lock_path.read_bytes()) != lock:
+            raise ValueError('Fresh predictions disagree with the frozen selection')
+    elif a.holdout and not a.lock_only:
+        raise ValueError('First run with --lock-only before grading')
+    else:
+        lock_path.write_text(json.dumps(lock, indent=2))
+    if a.lock_only:
+        return
     person_gt = {x['id']: [] for x in images}
     for an in data.get('annotations', []):
         if an.get('category_id') == COCO_PERSON_CATEGORY_ID and not an.get('iscrowd', 0) and an.get('image_id') in person_gt:

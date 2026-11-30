@@ -9,6 +9,7 @@ from pathlib import Path
 from urllib.request import urlretrieve
 
 from PIL import Image
+from holdout import holdout_images
 
 BASE = 'https://s3.amazonaws.com/images.cocodataset.org'
 data = Path('data')
@@ -23,6 +24,9 @@ if not annotation_path.exists():
 metadata = json.loads(annotation_path.read_bytes())
 photos = sorted((im for im in metadata['images'] if im['license'] in (4, 5)), key=lambda im: im['id'])[:70]
 dev_ids = {im["id"] for im in photos[60:]}
+holdout = holdout_images(metadata)
+holdout_ids = {im['id'] for im in holdout}
+photos.extend(holdout)
 licenses = {item['id']: item['url'] for item in metadata['licenses']}
 directory = data / 'val2017'
 directory.mkdir(exist_ok=True)
@@ -39,7 +43,7 @@ def prepare(im):
     return [im['id'], 'COCO', im.get('flickr_url') or url, 'val2017', im['id'], today,
             licenses[im['license']], 'allowed', 'educational analysis', today,
             'COCO image license metadata (automated)', 'yes', ('original JPEG; annotated JPEG for report' if im['id'] in {12120, 8844, 2473} else 'original JPEG'),
-            hashlib.sha256(path.read_bytes()).hexdigest(), 'dev' if im['id'] in dev_ids else 'pool', '03210']
+            hashlib.sha256(path.read_bytes()).hexdigest(), 'holdout' if im['id'] in holdout_ids else ('dev' if im['id'] in dev_ids else 'pool'), '03210']
 
 with ThreadPoolExecutor(max_workers=6) as executor:
     rows = list(executor.map(prepare, photos))
