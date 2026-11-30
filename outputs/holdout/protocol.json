@@ -1,0 +1,37 @@
+{
+  "pool_seed": 261201,
+  "baseline_seed": 1602,
+  "size": 200,
+  "k": 20,
+  "dev_k": 5,
+  "dev": {
+    "all": {
+      "ids": [
+        25181,
+        28993,
+        23781,
+        27620,
+        27932
+      ],
+      "hits": 2
+    },
+    "small": {
+      "ids": [
+        25181,
+        28993,
+        23751,
+        23781,
+        23899
+      ],
+      "hits": 2
+    }
+  },
+  "chosen": "small",
+  "tie_break": "small",
+  "verification": {
+    "small_height_lt": 32,
+    "confidence_gte": 0.3,
+    "iou_gte": 0.5
+  },
+  "selection_metric": "number of target images among first 5 on dev"
+}
