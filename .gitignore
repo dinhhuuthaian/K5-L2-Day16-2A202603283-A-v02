@@ -9,6 +9,9 @@
 *.jpeg
 *.png
 
+# Local Claude Code metadata
+/.claude/
+
 # Runtime outputs
 outputs/raw/
 __pycache__/
