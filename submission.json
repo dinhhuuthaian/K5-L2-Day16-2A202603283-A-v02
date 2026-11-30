@@ -1,22 +1,22 @@
 {
   "schema": "day16-codex-v1",
-  "group_id": "",
+  "group_id": "CHUA_CAP_NHAT",
   "track": "A",
-  "status": "draft",
+  "status": "partial",
   "protocol": {
-    "pool": "",
+    "pool": "COCO-2017-validation-chua-tai",
     "evaluation_unit": "image",
     "baseline": {
-      "name": "",
-      "seed": null
+      "name": "Chọn ngẫu nhiên có seed",
+      "seed": 1601
     },
     "proposed": {
-      "name": "",
+      "name": "Lọc ứng viên theo kích thước người và điểm tin cậy thấp",
       "seed": null
     },
-    "split_rule": "",
-    "verification_rule": "",
-    "k": null,
-    "target_failure": ""
+    "split_rule": "Tách ảnh dùng để phát triển ngưỡng/phương pháp khỏi kho ứng viên theo scene hoặc source_item_id; không dùng nhãn của pool trước khi khóa hai danh sách.",
+    "verification_rule": "Sau khi khóa danh sách, đối chiếu nhãn COCO với dự đoán của detector đã ghi phiên bản; người nhỏ có chiều cao khung bao dưới 32 px, ca bỏ sót là không có dự đoán person có IoU >= 0,50 và confidence >= 0,30.",
+    "k": 5,
+    "target_failure": "Ảnh có ít nhất một người thuộc lớp person cao dưới 32 px theo nhãn COCO nhưng detector bỏ sót theo ngưỡng confidence 0,30 và IoU 0,50; chỉ xác nhận sau khi danh sách đã khóa."
   }
 }

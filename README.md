@@ -82,15 +82,15 @@ Kết quả ví dụ: đối chứng 0/2, cách của nhóm 1/2, chênh lệch *
 
 ### Vấn đề và nghiên cứu
 
-[Nêu phạm vi, giả thuyết, ít nhất một tài liệu kỹ thuật đáng tin cậy đã đọc và lý do chọn phương pháp.]
+Phạm vi của bài là ảnh COCO có người rất nhỏ, trong đó detector có thể bỏ sót do kích thước vật thể và độ phân giải. Giả thuyết: ưu tiên các ảnh có tín hiệu người nhỏ và điểm tin cậy thấp sẽ tìm được nhiều ca bỏ sót hơn lấy mẫu ngẫu nhiên trong cùng kho ứng viên. Tham khảo mô tả COCO (Lin et al., *Microsoft COCO: Common Objects in Context*, ECCV 2014, https://arxiv.org/abs/1405.0312) và tài liệu đánh giá phát hiện vật thể theo IoU. Hiện chưa có file ảnh, nhãn và log detector trong repository nên phần kết quả vẫn để partial; không suy diễn hit-rate khi chưa xác minh.
 
 ### Dữ liệu và quyền sử dụng
 
-[Nêu lý do chọn dữ liệu, cách chia tập, số mẫu hoặc số cảnh và những giới hạn. Ghi quyền của dữ liệu, nhãn và mô hình nếu dùng. Nếu tự thu dữ liệu, mô tả cách xin đồng ý, bảo vệ người tham gia và giới hạn quyền xem. Ghi rõ nguồn nếu dùng dữ liệu diễn cảnh hoặc mô phỏng.]
+Nguồn dự kiến là COCO 2017 validation vì có nhãn person và quy ước công khai để kiểm tra. Kho ứng viên và tập phát triển phải tách theo scene/source item; hiện chưa tải dữ liệu vào repo nên chưa có số cảnh hoặc số ảnh thật. Chỉ ghi `rights_status=allowed` và `share_allowed=yes` sau khi kiểm điều khoản COCO; mẫu chưa rõ quyền phải loại khỏi pool. Giới hạn hiện tại: chưa có detector, nhãn cục bộ, checksum hay bằng chứng ảnh để kiểm tra.
 
 ### Cài đặt và chạy lại
 
-[Ghi phiên bản thư viện, lệnh hoặc thứ tự ô notebook, cấu hình và một bước có thể chạy lại khi demo.]
+Detector dự kiến dùng YOLOX-S ONNX: https://github.com/Megvii-BaseDetection/YOLOX/releases/download/0.1.1rc0/yolox_s.onnx. Khi có dữ liệu, cần ghi runtime/phiên bản ONNX Runtime, tiền xử lý ảnh, ngưỡng confidence 0,30, IoU 0,50 và lệnh chạy suy luận. Hiện chưa tải model hoặc ảnh vào repository, nên chưa thể tái chạy hay xác nhận kết quả.
 
 ### Đối chứng và kết quả
 
