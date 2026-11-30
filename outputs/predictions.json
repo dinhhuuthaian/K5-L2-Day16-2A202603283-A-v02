@@ -12,102 +12,142 @@
     {
       "image_id": 397133,
       "file_name": "000000397133.jpg",
-      "exists": false
+      "exists": true,
+      "width": 640,
+      "height": 427
     },
     {
       "image_id": 37777,
       "file_name": "000000037777.jpg",
-      "exists": false
+      "exists": true,
+      "width": 352,
+      "height": 230
     },
     {
       "image_id": 252219,
       "file_name": "000000252219.jpg",
-      "exists": false
+      "exists": true,
+      "width": 640,
+      "height": 428
     },
     {
       "image_id": 87038,
       "file_name": "000000087038.jpg",
-      "exists": false
+      "exists": true,
+      "width": 640,
+      "height": 480
     },
     {
       "image_id": 174482,
       "file_name": "000000174482.jpg",
-      "exists": false
+      "exists": true,
+      "width": 640,
+      "height": 388
     },
     {
       "image_id": 403385,
       "file_name": "000000403385.jpg",
-      "exists": false
+      "exists": true,
+      "width": 640,
+      "height": 511
     },
     {
       "image_id": 6818,
       "file_name": "000000006818.jpg",
-      "exists": false
+      "exists": true,
+      "width": 427,
+      "height": 640
     },
     {
       "image_id": 480985,
       "file_name": "000000480985.jpg",
-      "exists": false
+      "exists": true,
+      "width": 375,
+      "height": 500
     },
     {
       "image_id": 458054,
       "file_name": "000000458054.jpg",
-      "exists": false
+      "exists": true,
+      "width": 640,
+      "height": 426
     },
     {
       "image_id": 331352,
       "file_name": "000000331352.jpg",
-      "exists": false
+      "exists": true,
+      "width": 351,
+      "height": 500
     },
     {
       "image_id": 296649,
       "file_name": "000000296649.jpg",
-      "exists": false
+      "exists": true,
+      "width": 640,
+      "height": 427
     },
     {
       "image_id": 386912,
       "file_name": "000000386912.jpg",
-      "exists": false
+      "exists": true,
+      "width": 640,
+      "height": 480
     },
     {
       "image_id": 502136,
       "file_name": "000000502136.jpg",
-      "exists": false
+      "exists": true,
+      "width": 500,
+      "height": 423
     },
     {
       "image_id": 491497,
       "file_name": "000000491497.jpg",
-      "exists": false
+      "exists": true,
+      "width": 375,
+      "height": 500
     },
     {
       "image_id": 184791,
       "file_name": "000000184791.jpg",
-      "exists": false
+      "exists": true,
+      "width": 640,
+      "height": 500
     },
     {
       "image_id": 348881,
       "file_name": "000000348881.jpg",
-      "exists": false
+      "exists": true,
+      "width": 640,
+      "height": 462
     },
     {
       "image_id": 289393,
       "file_name": "000000289393.jpg",
-      "exists": false
+      "exists": true,
+      "width": 640,
+      "height": 480
     },
     {
       "image_id": 522713,
       "file_name": "000000522713.jpg",
-      "exists": false
+      "exists": true,
+      "width": 640,
+      "height": 480
     },
     {
       "image_id": 181666,
       "file_name": "000000181666.jpg",
-      "exists": false
+      "exists": true,
+      "width": 640,
+      "height": 425
     },
     {
       "image_id": 17627,
       "file_name": "000000017627.jpg",
-      "exists": false
+      "exists": true,
+      "width": 640,
+      "height": 480
     }
   ]
 }
