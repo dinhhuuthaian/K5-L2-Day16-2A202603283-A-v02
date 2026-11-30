@@ -1,0 +1,11 @@
+method,rank,sample_id,verified,reference
+baseline,1,PENDING,false,outputs/predictions.json
+baseline,2,PENDING,false,outputs/predictions.json
+baseline,3,PENDING,false,outputs/predictions.json
+baseline,4,PENDING,false,outputs/predictions.json
+baseline,5,PENDING,false,outputs/predictions.json
+proposed,1,PENDING,false,outputs/predictions.json
+proposed,2,PENDING,false,outputs/predictions.json
+proposed,3,PENDING,false,outputs/predictions.json
+proposed,4,PENDING,false,outputs/predictions.json
+proposed,5,PENDING,false,outputs/predictions.json

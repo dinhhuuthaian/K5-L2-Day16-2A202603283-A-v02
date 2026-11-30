@@ -1,0 +1,16 @@
+# Large datasets and model artifacts stay outside Git
+/data/
+/models/
+*.onnx
+*.zip
+*.tar
+*.tar.gz
+*.jpg
+*.jpeg
+*.png
+
+# Runtime outputs
+outputs/raw/
+__pycache__/
+*.pyc
+.env

@@ -94,7 +94,7 @@ Detector dự kiến dùng YOLOX-S ONNX: https://github.com/Megvii-BaseDetection
 
 ### Đối chứng và kết quả
 
-[Nêu đối chứng, điều kiện so sánh, bảng kết quả, đơn vị đếm và đường dẫn tới bằng chứng. Ghi tử số và mẫu số với các tỷ lệ.]
+Thiết kế đối chứng đã cố định trong `submission.json`: baseline lấy ngẫu nhiên với seed 1601, proposed lọc tín hiệu người nhỏ/điểm tin cậy thấp, cùng pool và K=5. Pipeline nằm tại `src/run_yolox_coco.py`, lệnh chạy ở `run_all.sh`, bảng danh sách ở `evidence/selected.csv`. Hiện danh sách có placeholder `PENDING` vì COCO ảnh chưa được tải đủ và chưa chạy inference hoàn chỉnh; do đó chưa báo cáo tử số, mẫu số hoặc phần trăm chênh lệch giả. Sau khi chạy xong, thay từng placeholder bằng sample ID thật, đánh `verified` sau đối chiếu nhãn COCO và ghi công thức hit-rate vào đây.
 
 ### Phân tích lỗi và bước tiếp theo
 
@@ -102,4 +102,4 @@ Detector dự kiến dùng YOLOX-S ONNX: https://github.com/Megvii-BaseDetection
 
 ### Demo và đóng góp
 
-[Ghi mỗi thành viên làm gì, bước đã demo và lời giải thích một ca sai. Nếu có thử thách bổ sung, dẫn tới phần minh chứng.]
+Demo hiện tại: cài dependency, đặt model vào `models/yolox_s.onnx`, đặt COCO annotations/ảnh vào `data/`, rồi chạy `bash run_all.sh`. Các thư mục `src/`, `outputs/` và `evidence/` đã được tạo theo cấu trúc tái lập. Chưa ghi tên thành viên hoặc minh họa ảnh thật vì nhóm chưa cung cấp danh sách thành viên và dữ liệu chưa chạy xác minh; cần bổ sung trước khi chuyển `status` sang `completed`.
