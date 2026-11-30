@@ -42,7 +42,7 @@ def prepare(im):
     today = date.today().isoformat()
     return [im['id'], 'COCO', im.get('flickr_url') or url, 'val2017', im['id'], today,
             licenses[im['license']], 'allowed', 'educational analysis', today,
-            'COCO image license metadata (automated)', 'yes', ('original JPEG; annotated JPEG for report' if im['id'] in {12120, 8844, 2473} else 'original JPEG'),
+            'COCO image license metadata (automated)', 'yes', ('original JPEG; annotated JPEG for report' if im['id'] in {12120, 8844, 2473, 207844, 356387, 282298} else 'original JPEG'),
             hashlib.sha256(path.read_bytes()).hexdigest(), 'holdout' if im['id'] in holdout_ids else ('dev' if im['id'] in dev_ids else 'pool'), '03210']
 
 with ThreadPoolExecutor(max_workers=6) as executor:

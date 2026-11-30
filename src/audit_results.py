@@ -7,6 +7,7 @@ import math
 import random
 from pathlib import Path
 
+from holdout import OUT, development, holdout_images, ranking
 from matching import evaluate
 
 
@@ -20,7 +21,7 @@ def check(condition, message):
         raise ValueError(message)
 
 
-def verify(directory, evidence, ids, source_boxes):
+def verify(directory, evidence, ids, source_boxes, rule="all"):
     run = json.loads((directory / 'predictions.json').read_bytes())
     records = run['images']
     check([r['image_id'] for r in records] == ids, 'Manifest IDs differ from detector output')
@@ -34,8 +35,7 @@ def verify(directory, evidence, ids, source_boxes):
             check(r['person_gt'] == source_boxes.get(image_id, []), f'COCO person boxes differ for {image_id}')
         boxes = r['predictions']
         height = thresholds['small_person_px']
-        small = sum(d['bbox'][3] - d['bbox'][1] < height for d in boxes)
-        score = [-int(small > 0), min((d['confidence'] for d in boxes), default=0.0), image_id]
+        score = ranking(image_id, boxes, rule)
         check(score == r['ranking_score'], f'Ranking mismatch for {image_id}')
         scores.append(score)
         gt, missed = evaluate(r['person_gt'], boxes, height, thresholds['verification_confidence'],
@@ -61,7 +61,10 @@ def verify(directory, evidence, ids, source_boxes):
     print(f'{directory}: {sum(hits.values())}/{len(ids)} target images; K={k}; {counts}')
     total = sum(hits.values())
     canonical = json.dumps(lists, sort_keys=True, separators=(',', ':')).encode('ascii')
-    return dict(images=len(ids), target_images=total, k=k, hits=counts,
+    n = len(ids)
+    favorable = sum(math.comb(total, h) * math.comb(n-total, k-h)
+                    for h in range(counts['proposed'], min(k, total) + 1))
+    return dict(random_at_least_proposed=favorable / math.comb(n, k), images=len(ids), target_images=total, k=k, hits=counts,
                 random_expected_hits=k * total / len(ids),
                 random_zero_probability=math.comb(len(ids)-total, k) / math.comb(len(ids), k),
                 locked_sha256_canonical_json=hashlib.sha256(canonical).hexdigest())
@@ -75,21 +78,36 @@ def main():
     source_boxes = None
     if args.annotations:
         source_boxes = {}
-        for a in json.loads(args.annotations.read_bytes())['annotations']:
+        metadata = json.loads(args.annotations.read_bytes())
+        for a in metadata['annotations']:
             if a['category_id'] == 1 and not a.get('iscrowd', 0):
                 x, y, w, h = a['bbox']
                 source_boxes.setdefault(a['image_id'], []).append([x, y, x+w, y+h])
     summary = {}
     rows = read_rows('data_manifest.csv')
     ids = [int(r['sample_id']) for r in rows]
-    check(len(ids) == len(set(ids)) == 70, 'Expected 70 distinct images')
+    check(len(ids) == len(set(ids)) == 270, 'Expected 270 distinct images')
+    protocol = json.loads((OUT / 'protocol.json').read_bytes())
+    check(development() == protocol, 'Dev decision or protocol differs')
+    excluded = set(json.loads((OUT / 'excluded_minh_ids.json').read_bytes()))
     for role, size, directory, csv_path in [
         ('dev', 10, 'outputs/dev', 'outputs/dev/selected.csv'),
         ('pool', 60, 'outputs', 'evidence/selected.csv'),
+        ('holdout', 200, OUT, OUT / 'selected.csv'),
     ]:
         subset = [int(r['sample_id']) for r in rows if r['role'] == role]
         check(len(subset) == size, 'Split size mismatch')
-        summary[role] = verify(Path(directory), csv_path, subset, source_boxes)
+        rule = 'all'
+        if role == 'holdout':
+            rule = protocol['chosen']
+            check(not excluded.intersection(subset), 'Overlap with Minh manifest')
+            if args.annotations:
+                check(subset == [im['id'] for im in holdout_images(metadata)], 'Holdout sampling differs')
+            run = json.loads((OUT / 'predictions.json').read_bytes())
+            check((run['k'], run['seed']) == (protocol['k'], protocol['baseline_seed']), 'Holdout K/seed differs')
+            check(run['thresholds'] == {'ranking_confidence': 0.05, 'verification_confidence': 0.30,
+                  'verification_iou': 0.50, 'nms': 0.65, 'small_person_px': 32}, 'Holdout thresholds differ')
+        summary[role] = verify(Path(directory), csv_path, subset, source_boxes, rule)
     for image_id in (12120, 8844, 2473):
         row = next(r for r in rows if int(r['sample_id']) == image_id)
         photo = Path('evidence') / f'{image_id:012d}.jpg'

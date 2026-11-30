@@ -4,6 +4,22 @@
   "track": "A",
   "status": "completed",
   "protocol": {
+    "pool": "200 ảnh mới lấy ngẫu nhiên từ COCO val2017, giấy phép ID 4/5, seed 261201",
+    "evaluation_unit": "image",
+    "baseline": {
+      "name": "Chọn ngẫu nhiên không hoàn lại",
+      "seed": 1602
+    },
+    "proposed": {
+      "name": "Ưu tiên ảnh có khung person cao dưới 32 px rồi xếp theo confidence thấp nhất trong các khung nhỏ; hòa điểm theo ID tăng dần.",
+      "seed": null
+    },
+    "split_rule": "Loại 60 ảnh thí điểm, 10 ảnh dev và 220 ID từng dùng trong repo Minh. Lấy mẫu không hoàn lại theo image_id. Dùng dev để chọn quy tắc trước khi xem nhãn của 200 ảnh.",
+    "verification_rule": "Bỏ iscrowd. Duyệt dự đoán person có confidence ≥ 0,30 giảm dần, ghép một-một với người chưa ghép có IoU lớn nhất nếu IoU ≥ 0,50. Một ảnh có lỗi khi còn nhãn người cao dưới 32 px chưa ghép.",
+    "k": 20,
+    "target_failure": "Ảnh có ít nhất một người thuộc lớp person cao dưới 32 px theo nhãn COCO nhưng detector bỏ sót theo ngưỡng confidence 0,30 và IoU 0,50; chỉ xác nhận sau khi danh sách đã khóa."
+  },
+  "pilot_protocol": {
     "pool": "COCO val2017, 60 ảnh đầu theo ID tăng dần với license ID 4 hoặc 5",
     "evaluation_unit": "image",
     "baseline": {

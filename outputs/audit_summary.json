@@ -1,5 +1,6 @@
 {
   "dev": {
+    "random_at_least_proposed": 0.2222222222222222,
     "images": 10,
     "target_images": 2,
     "k": 5,
@@ -12,6 +13,7 @@
     "locked_sha256_canonical_json": "489cd763003aa0bdfa0a7d623a6fc9f40cf2fdc880a5431a50b1bfea94ebb5ef"
   },
   "pool": {
+    "random_at_least_proposed": 0.4745621725265824,
     "images": 60,
     "target_images": 7,
     "k": 5,
@@ -22,5 +24,18 @@
     "random_expected_hits": 0.5833333333333334,
     "random_zero_probability": 0.5254378274734176,
     "locked_sha256_canonical_json": "da97ddf3364aea9c83328be8c5fa9a0417ff33aa9fd36963ef85f2d3816ea51c"
+  },
+  "holdout": {
+    "random_at_least_proposed": 3.40330360946079e-08,
+    "images": 200,
+    "target_images": 24,
+    "k": 20,
+    "hits": {
+      "baseline": 4,
+      "proposed": 12
+    },
+    "random_expected_hits": 2.4,
+    "random_zero_probability": 0.06747657190002627,
+    "locked_sha256_canonical_json": "6a967e0d3c75679d9353f9cbbfe3fb3d706c411242111df74c18e61691b46249"
   }
 }
